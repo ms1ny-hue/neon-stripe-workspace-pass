@@ -109,3 +109,8 @@ An actual service needs an authenticated purchase endpoint with verified tenant 
 - [PostgreSQL: Explicit locking](https://www.postgresql.org/docs/current/explicit-locking.html).
 
 Independent starter, not an official Stripe or Neon integration. All local data is synthetic. No real credential, paid service, cloud payment, development database provisioning or deployment was used in preparing this project.
+
+## Related implementation guides
+
+- [Native Stripe-to-PostgreSQL synchronization](https://agenticfinancehq.com/resources/build-notes#real-time-stripe-data-postgres-next-gen-data-pipeline)
+- [Subscription self-service and access state](https://agenticfinancehq.com/resources/build-notes#stripe-customer-portal-entitlements)
