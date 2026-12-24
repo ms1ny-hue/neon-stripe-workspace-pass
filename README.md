@@ -6,7 +6,7 @@ A useful distinction: a webhook can be delivered repeatedly; two distinct notifi
 
 ![Architecture](docs/architecture.svg)
 
-**Interactive exercise:** open [demo/index.html](demo/index.html) locally in a browser; it needs no server, credentials or dependencies. The simulation is not a cloud payment test.
+**Interactive exercise:** [Open the hosted simulation](https://ms1ny-hue.github.io/neon-stripe-workspace-pass/) or open [demo/index.html](demo/index.html) locally in a browser; it needs no server, credentials or dependencies. The simulation is not a cloud payment test. The Pages entry point is an identical copy at `docs/index.html`; keep both synchronized when editing the demo.
 
 ![Workspace-pass simulator showing confirmed payment and one durable job](docs/demo-desktop.png)
 

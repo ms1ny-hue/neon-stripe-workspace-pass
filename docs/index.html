@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explore how a verified payment unlocks one workspace exactly once, with simulated Stripe events and PostgreSQL transaction state.">
+<title>Workspace Pass | Payment-to-access simulator</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1421;--panel:#112235;--line:#31495d;--muted:#a9bfd1;--green:#73eeb4;--amber:#ffd381;--text:#f1f7fe}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0,#14383b 0,transparent 45%),var(--bg);font:16px/1.55 system-ui,sans-serif;color:var(--text)}main{max-width:1220px;margin:auto;padding:40px 28px 64px}a{color:var(--green);overflow-wrap:anywhere}.eyebrow{color:var(--green);font-weight:750;font-size:.78rem;letter-spacing:.13em;text-transform:uppercase}.tag{border:1px solid var(--line);color:var(--muted);font-size:.8rem;border-radius:999px;padding:5px 10px;font-weight:600}header{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{margin:20px 0 8px;font-size:clamp(2.1rem,4.2vw,3.3rem);line-height:1.09;letter-spacing:-.045em}h2{font-size:1.14rem;margin:0 0 11px}p{margin:0;color:var(--muted)}.intro{max-width:810px;font-size:1.05rem}.notice{margin:20px 0;padding:12px 15px;border:1px solid #487967;border-left:4px solid var(--green);border-radius:9px;background:#14362f;color:#d2f9e5}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0}.metric,.panel{border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#172b3c,#112235);padding:19px}.metric span{display:block;font-size:.83rem;color:var(--muted);font-weight:650}.metric strong{display:block;font-size:1.55rem;margin-top:5px;line-height:1.2}.metric strong[data-kind="good"]{color:var(--green)}.metric strong[data-kind="wait"]{color:var(--amber)}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}.sub{font-size:.88rem;margin-bottom:16px}.flow{display:grid;gap:7px}.flow article{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;background:#0e1c2b;border:1px solid #30495a;border-radius:11px;padding:12px}.flow b{background:#203f4b;border-radius:8px;width:34px;height:34px;text-align:center;padding-top:4px;color:#aaf8d3}.flow article strong{display:block}.flow article p{font-size:.82rem}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}.buttons button,button.reset{border:1px solid #4c6d80;padding:11px 10px;border-radius:9px;background:#20364a;color:#f1f7fe;font:inherit;font-size:.86rem;text-align:left;cursor:pointer;font-weight:650;min-height:48px}.buttons button:hover,button.reset:hover{border-color:var(--green);background:#294c50}.buttons button:focus-visible,button.reset:focus-visible,a:focus-visible{outline:3px solid var(--green);outline-offset:3px}.buttons button.primary{border-color:#489977;background:#20513f;color:#d6fbe9}.buttons button:disabled{opacity:.45;cursor:not-allowed}.log-head{display:flex;justify-content:space-between;align-items:center}.log-head .tag{white-space:nowrap}.log{list-style:none;margin:0;padding:0;display:grid;gap:9px;max-height:383px;overflow:auto;min-height:112px}.log li{background:#0d1c2a;border:1px solid #2c4156;border-radius:9px;padding:12px;display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}.log li span{font-size:.76rem;font-weight:700;color:var(--muted);min-width:42px}.log li b{display:block;font-size:.92rem}.log li p{font-size:.8rem}.log li.ok span{color:var(--green)}.log li.warn span{color:var(--amber)}.database{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}.row{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #294050;font-size:.9rem}.row code{color:var(--muted);overflow-wrap:anywhere}.row strong{color:var(--green);white-space:nowrap}.footer{padding-top:25px;color:var(--muted);font-size:.87rem}.footer li{margin:4px 0}.case{font-size:.87rem;margin-top:8px}#state-note{min-height:3.4em;color:#e6f3fb;font-size:.91rem;margin-top:10px}
+@media(max-width:850px){.two{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}}@media(max-width:420px){main{padding:24px 14px}.metric,.panel{padding:14px}.metric strong{font-size:1.3rem}.buttons{grid-template-columns:1fr}header{align-items:flex-start}.tag{font-size:.72rem}.log-head{gap:8px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body><main>
+<header><span class="eyebrow">AFHQ / integration starter</span><span class="tag">Interactive simulation</span></header>
+<h1>Payment confirmed.<br>Workspace unlocked once.</h1>
+<p class="intro">Sell a one-time pass for a client review room, training workshop or implementation workspace. Follow the payment through authorization checks, delivery deduplication and an atomic database transaction.</p>
+<div class="notice"><strong>No account or money required.</strong> This browser exercise simulates Stripe messages and PostgreSQL rows. The downloadable backend uses the Stripe SDK and real local PostgreSQL; it is separate from this simulation.</div>
+<section class="grid" aria-label="Current transaction state">
+<div class="metric"><span>Canonical payment status</span><strong id="payment" data-kind="wait">Unpaid</strong></div>
+<div class="metric"><span>Purchaser access</span><strong id="access" data-kind="wait">Locked</strong></div>
+<div class="metric"><span>Other organization's access</span><strong id="other">Locked</strong></div>
+<div class="metric"><span>Provisioning jobs</span><strong id="jobs">0</strong></div>
+</section>
+<div class="two">
+<section class="panel"><h2>Follow the purchase</h2><p class="sub">Demo order: design-studio / review-room • USD 25.00</p>
+<div class="flow">
+<article><b>01</b><div><strong>Store a server-owned order</strong><p>The expected customer organization, workspace, price and amount are fixed before opening Checkout.</p></div></article>
+<article><b>02</b><div><strong>Verify and retrieve</strong><p>In the backend, verify the webhook signature, then fetch the canonical Checkout Session. The browser return is not proof of payment.</p></div></article>
+<article><b>03</b><div><strong>Commit entitlement and job together</strong><p>Lock the order, deduplicate the event, grant access once and add a single downstream provisioning job.</p></div></article>
+</div>
+<h2 style="margin-top:18px">Simulate a delivery</h2><div class="buttons">
+<button id="unpaid">1. Unpaid completion</button><button id="paid" class="primary">2. Confirm payment</button>
+<button id="replay" disabled>Replay exact delivery</button><button id="distinct" disabled>Different event, same purchase</button>
+<button id="mismatch">Fresh case: wrong price</button><button id="tenant">Fresh case: wrong tenant</button>
+<button id="rollback">Fresh case: transaction fails</button><button id="retry" disabled>Retry failed transaction</button>
+</div><button class="reset" id="reset">Reset to unpaid order</button>
+<p class="case">Fresh cases reset the purchase to isolate an edge condition. Refunds and disputes are outside this starter's supported lifecycle; they must not be simulated as automatic access revocation.</p>
+</section>
+<section class="panel"><div class="log-head"><h2>Delivery log</h2><span class="tag" id="receipt-tag">0 stored receipts</span></div>
+<p class="sub">Inspect the response and the resulting database state.</p>
+<ol class="log" id="log" aria-live="polite"><li><span>READY</span><div><b>Order exists; access locked.</b><p>Click a delivery to observe the next state.</p></div></li></ol>
+<div class="database"><h2>Database rows after commit</h2>
+<div class="row"><code>pass_orders</code><strong>1</strong></div>
+<div class="row"><code>webhook_receipts</code><strong id="receipts">0</strong></div>
+<div class="row"><code>workspace_grants</code><strong id="grants">0</strong></div>
+<div class="row"><code>provision_outbox</code><strong id="outbox">0</strong></div>
+<p id="state-note" role="status">A browser return alone cannot create any grant.</p></div>
+</section>
+</div>
+<div class="footer"><strong>Build the actual integration:</strong> <a href="https://github.com/ms1ny-hue/neon-stripe-workspace-pass">Source code, setup and runnable PostgreSQL tests</a> · <a href="https://agenticfinancehq.com/">Agentic Finance HQ</a><ul><li>Read the authoritative <a href="https://docs.stripe.com/checkout/fulfillment">Stripe Checkout fulfillment guide</a> and <a href="https://neon.com/docs/connect/connection-pooling">Neon connection pooling documentation</a>.</li><li>This is independent educational material, not an official vendor product or production readiness claim.</li></ul></div>
+</main>
+<script>
+'use strict';let state;
+const $=id=>document.getElementById(id);
+function reset(){state={paid:false,granted:false,jobs:0,receipts:new Map(),log:[],last:null,retry:null,next:0,note:'A browser return alone cannot create any grant.'};render()}
+function record(status,title,why,kind=''){state.log.unshift({status,title,why,kind});state.note=why}
+function receive(event,opts={}){
+ if(opts.wrongTenant){record('200','Rejected: bound session mismatch','A different organization cannot reuse this order. No receipt or access change.','warn');return}
+ if(state.receipts.has(event)){record('200','Duplicate event ignored','This event ID already has a durable receipt. No added grant or job.','ok');state.last=event;return}
+ if(opts.failure){record('503','Transaction rolled back','Receipt, grant and outbox were all rolled back. Retrying the same event is safe.','warn');state.retry=event;return}
+ if(opts.wrongPrice){state.receipts.set(event,'mismatch');state.last=event;record('200','Payment mismatch recorded','The checkout amount or Price does not match the stored order; no access was granted.','warn');return}
+ if(!state.paid){state.receipts.set(event,'not_paid');state.last=event;record('200','Unpaid: no access','Even a completed Checkout Session can be unpaid. Wait for confirmed payment.','warn');return}
+ const existing=state.granted;state.receipts.set(event,existing?'already_granted':'granted');state.granted=true;state.jobs=1;state.last=event;state.retry=null;
+ record('200',existing?'Already fulfilled':'Payment accepted: workspace unlocked',existing?'A distinct event ID is stored, but the unique order grant and outbox job stay at one.':'Verified payment committed the receipt, one grant and one provision job together.','ok');
+}
+function render(){
+ $('payment').textContent=state.paid?'Paid':'Unpaid';$('payment').dataset.kind=state.paid?'good':'wait';
+ $('access').textContent=state.granted?'Unlocked':'Locked';$('access').dataset.kind=state.granted?'good':'wait';
+ $('jobs').textContent=String(state.jobs);$('receipts').textContent=String(state.receipts.size);
+ $('grants').textContent=state.granted?'1':'0';$('outbox').textContent=String(state.jobs);
+ $('receipt-tag').textContent=state.receipts.size+' stored receipt'+(state.receipts.size===1?'':'s');
+ $('state-note').textContent=state.note;
+ $('replay').disabled=!state.last;$('distinct').disabled=!state.granted;$('retry').disabled=!state.retry;
+ $('unpaid').disabled=state.paid;$('paid').disabled=state.paid;
+ $('log').replaceChildren();
+ if(!state.log.length)state.log.push({status:'READY',title:'Order exists; access locked.',why:'Click a delivery to observe the next state.',kind:''});
+ for(const row of state.log){const li=document.createElement('li'),label=document.createElement('span'),box=document.createElement('div'),title=document.createElement('b'),why=document.createElement('p');li.className=row.kind;label.textContent=row.status;title.textContent=row.title;why.textContent=row.why;box.append(title,why);li.append(label,box);$('log').append(li)}
+}
+const next=()=> 'evt_sim_'+(++state.next);
+$('unpaid').onclick=()=>{receive(next());render()};
+$('paid').onclick=()=>{state.paid=true;receive(next());render()};
+$('replay').onclick=()=>{receive(state.last);render()};
+$('distinct').onclick=()=>{receive(next());render()};
+$('mismatch').onclick=()=>{reset();state.paid=true;receive(next(),{wrongPrice:true});render()};
+$('tenant').onclick=()=>{reset();state.paid=true;receive(next(),{wrongTenant:true});render()};
+$('rollback').onclick=()=>{reset();state.paid=true;receive(next(),{failure:true});render()};
+$('retry').onclick=()=>{receive(state.retry);render()};
+$('reset').onclick=reset;reset();
+</script>
+</body></html>
