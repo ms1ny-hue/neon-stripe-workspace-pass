@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650" role="img" aria-labelledby="title desc">
+<title id="title">Stripe and Postgres workspace pass architecture</title><desc id="desc">Hosted checkout sends a signed webhook. A single Postgres transaction verifies an order, records receipt, grants access once, and adds one outbox job.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#d1fae5"/></marker></defs>
+<rect width="1200" height="650" fill="#0d1724" rx="18"/>
+<g font-family="Arial, sans-serif">
+<text x="42" y="60" font-size="31" font-weight="700" fill="#f2f7ff">One payment. One workspace. One durable job.</text>
+<text x="42" y="91" font-size="17" fill="#9ab0c5">Stripe test checkout + Neon-compatible PostgreSQL transaction</text>
+<g fill="#162a3c" stroke="#66839e" stroke-width="2"><rect x="42" y="140" width="260" height="120" rx="12"/><rect x="366" y="140" width="250" height="120" rx="12"/><rect x="682" y="140" width="475" height="120" rx="12"/></g>
+<g fill="#e8f1fb" font-size="21" font-weight="700"><text x="63" y="173">1. Stored order</text><text x="387" y="173">2. Hosted checkout</text><text x="704" y="173">3. Signed webhook</text></g>
+<g fill="#b3c8dc" font-size="17"><text x="63" y="204">Tenant + workspace + Price</text><text x="63" y="229">Stable order UUID</text><text x="387" y="204">Stripe test session</text><text x="387" y="229">Return page ≠ paid</text><text x="704" y="204">Verify raw body and retrieve current session</text><text x="704" y="229">Require paid + exact amount, price, session</text></g>
+<g fill="none" stroke="#d1fae5" stroke-width="3" marker-end="url(#arrow)"><path d="M302 200H359"/><path d="M616 200H675"/><path d="M928 260V319"/></g>
+<rect x="42" y="324" width="1115" height="225" rx="14" fill="#11332f" stroke="#63dca3" stroke-width="2"/>
+<text x="67" y="365" fill="#d9fbe9" font-weight="700" font-size="23">4. PostgreSQL transaction: lock order → receipt → grant → outbox → commit</text>
+<g fill="#183d38" stroke="#63dca3" stroke-width="1.5"><rect x="67" y="393" width="237" height="105" rx="8"/><rect x="348" y="393" width="237" height="105" rx="8"/><rect x="629" y="393" width="237" height="105" rx="8"/><rect x="910" y="393" width="222" height="105" rx="8"/></g>
+<g fill="#e0ffef" font-size="19" font-weight="700"><text x="82" y="422">pass_orders</text><text x="362" y="422">webhook_receipts</text><text x="643" y="422">workspace_grants</text><text x="925" y="422">provision_outbox</text></g>
+<g fill="#c2e9d7" font-size="16"><text x="82" y="449">Exact session binding</text><text x="82" y="474">FOR UPDATE lock</text><text x="362" y="449">Unique event ID</text><text x="362" y="474">Audit outcome</text><text x="643" y="449">Unique workspace</text><text x="643" y="474">Only paid gets access</text><text x="925" y="449">Unique order ID</text><text x="925" y="474">Ready for worker</text></g>
+<g fill="none" stroke="#d1fae5" stroke-width="2" marker-end="url(#arrow)"><path d="M304 447H341"/><path d="M585 447H622"/><path d="M866 447H903"/></g>
+<text x="67" y="532" fill="#d1fae5" font-size="18" font-weight="700">Any SQL failure rolls back all writes. Retries cannot create an extra grant.</text>
+<text x="42" y="594" font-size="18" fill="#a8bdd1">Scope: one-time workspace pass · synthetic fixtures · no live payments · no automatic refund/revocation</text>
+</g></svg>
